@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SoraTodo - スケジュール＆アラーム付きTo-Doリスト</title>
+    <!-- Google Fonts: Outfit & Noto Sans JP -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Main Style -->
+    <link rel="stylesheet" href="style.css?v=2">
+</head>
+<body>
+    <div class="app-container">
+        <!-- サイドバー：タスク追加とフィルター -->
+        <aside class="sidebar">
+            <div class="brand">
+                <i class="fa-solid fa-cloud-sun brand-icon"></i>
+                <h1>SoraTodo</h1>
+            </div>
+            
+            <!-- デジタル時計 -->
+            <div class="clock-widget">
+                <div class="clock-time" id="live-time">00:00:00</div>
+                <div class="clock-date" id="live-date">2026年05月28日 (木)</div>
+            </div>
+
+            <!-- 新規タスクフォーム -->
+            <div class="form-container">
+                <h2><i class="fa-solid fa-plus-circle"></i> 予定を追加</h2>
+                <form id="task-form">
+                    <input type="hidden" id="edit-task-id">
+                    
+                    <div class="form-group">
+                        <label for="task-title">タスク名 <span class="required">*</span></label>
+                        <input type="text" id="task-title" placeholder="例: ミーティング、買い物など" required maxlength="50">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="task-desc">メモ</label>
+                        <textarea id="task-desc" placeholder="詳細を入力してください..." rows="2" maxlength="150"></textarea>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="task-datetime">日時 <span class="required">*</span></label>
+                            <input type="datetime-local" id="task-datetime" required>
+                        </div>
+                    </div>
+
+                    <div class="form-row-checkboxes">
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="task-alarm" checked>
+                            <span class="slider"></span>
+                            <span class="toggle-label"><i class="fa-solid fa-bell"></i> アラームを鳴らす</span>
+                        </label>
+                        
+                        <label class="toggle-switch priority-switch">
+                            <input type="checkbox" id="task-priority">
+                            <span class="slider priority"></span>
+                            <span class="toggle-label"><i class="fa-solid fa-star"></i> 重要マーク</span>
+                        </label>
+                    </div>
+
+                    <button type="submit" class="btn-submit" id="submit-btn">
+                        <i class="fa-solid fa-plus"></i> タスクを追加する
+                    </button>
+                    <button type="button" class="btn-cancel" id="cancel-edit-btn" style="display: none;">
+                        キャンセル
+                    </button>
+                </form>
+            </div>
+        </aside>
+
+        <!-- メインコンテンツエリア -->
+        <main class="main-content">
+            <!-- 上部ヘッダー：通知許可と概要 -->
+            <header class="main-header">
+                <div class="header-info">
+                    <h2>今日のスケジュール</h2>
+                    <p id="today-summary">本日の予定は残り 0 件です</p>
+                </div>
+                <div class="header-actions">
+                    <button id="enable-notifications-btn" class="btn-secondary">
+                        <i class="fa-solid fa-bell"></i> デスクトップ通知を許可
+                    </button>
+                </div>
+            </header>
+
+            <!-- タイムライン表示 (時間で予定を見やすく管理) -->
+            <section class="timeline-section">
+                <h3><i class="fa-solid fa-clock"></i> 今日のタイムライン</h3>
+                <div class="timeline-container" id="timeline-container">
+                    <!-- JavaScriptで今日のタスクを時間順に配置 -->
+                    <div class="timeline-empty">本日の予定はありません。</div>
+                </div>
+            </section>
+
+            <!-- タスク一覧セクション -->
+            <section class="tasks-section">
+                <div class="section-header">
+                    <h3><i class="fa-solid fa-list-check"></i> タスク一覧</h3>
+                    <!-- フィルタータブ -->
+                    <div class="filter-tabs">
+                        <button class="filter-tab active" data-filter="all">すべて</button>
+                        <button class="filter-tab" data-filter="important">
+                            <i class="fa-solid fa-star text-warning"></i> 重要のみ
+                        </button>
+                        <button class="filter-tab" data-filter="today">今日</button>
+                        <button class="filter-tab" data-filter="completed">完了済み</button>
+                    </div>
+                </div>
+
+                <!-- タスクカードコンテナ -->
+                <div class="tasks-grid" id="tasks-grid">
+                    <!-- JavaScriptで動的にカードを生成 -->
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- アラームダイアログ (Overlay Modal) -->
+    <div class="alarm-overlay" id="alarm-overlay">
+        <div class="alarm-modal">
+            <div class="alarm-header">
+                <div class="alarm-bell-icon">
+                    <i class="fa-solid fa-bell animate-ring"></i>
+                </div>
+                <h2>時間です！</h2>
+            </div>
+            <div class="alarm-body">
+                <h3 id="alarm-task-title">ミーティングの時間です</h3>
+                <p id="alarm-task-desc">メモ: 資料の準備</p>
+                <div class="alarm-time-badge">
+                    <i class="fa-solid fa-clock"></i> <span id="alarm-task-time">10:00</span>
+                </div>
+            </div>
+            <div class="alarm-footer">
+                <button class="btn-alarm-action btn-complete-task" id="alarm-complete-btn">
+                    <i class="fa-solid fa-check"></i> 完了にする
+                </button>
+                <button class="btn-alarm-action btn-dismiss-alarm" id="alarm-dismiss-btn">
+                    <i class="fa-solid fa-xmark"></i> 閉じる
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 音声生成用 Web Audio API テスト用隠しボタン（ブラウザセキュリティ対策用） -->
+    <div class="audio-init-banner" id="audio-init-banner">
+        <span><i class="fa-solid fa-volume-high"></i> アラーム音を有効化するために、画面のどこかをクリックしてください。</span>
+    </div>
+
+    <!-- Main JavaScript -->
+    <script src="script.js"></script>
+</body>
+</html>
